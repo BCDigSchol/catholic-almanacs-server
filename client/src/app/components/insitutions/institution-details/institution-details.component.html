@@ -193,6 +193,14 @@
                             [caption]="'Clergy at ' + heading + ', by year'"></app-service-ladder>
                     </section>
                 }
+                @if (dioceseLadder.length) {
+                    <section class="record-section" aria-labelledby="dioceses-heading">
+                        <h2 id="dioceses-heading">Dioceses over time <small>{{ dioceseLadder.length }}</small></h2>
+                        <p class="note">The diocese this institution was listed under, year by year{{ year ? ', ' + year + ' marked' : '' }}. Each row is one diocese by its id, whatever name the almanac printed for it.</p>
+                        <app-service-ladder [rows]="dioceseLadder" [years]="years" [selectedYear]="year" [key]="dioceseKey"
+                            [caption]="'Dioceses ' + heading + ' was listed under, by year'"></app-service-ladder>
+                    </section>
+                }
             </div>
 
             <aside class="rail">

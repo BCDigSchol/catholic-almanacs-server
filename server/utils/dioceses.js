@@ -162,10 +162,13 @@ function resolveDioceseId(instID, dioceseName) {
 // (via the timeline's aliases), since an institution's id prefix names the see
 // it ended up in (a Rochester parish is `roc.ny` even while the almanac lists
 // it under Buffalo, before 1868); the prefix only when the name is unknown.
-function dioceseIdAsListed(instID, dioceseName) {
+// `standardName` (the record's diocese_reg) is tried when the printed name is
+// one the timeline doesn't have, such as a misprint ("Detriot").
+function dioceseIdAsListed(instID, dioceseName, standardName) {
   const { aliasToId } = load();
-  if (dioceseName) {
-    const viaAlias = aliasToId.get(normalizeName(dioceseName));
+  for (const name of [dioceseName, standardName]) {
+    if (!name) continue;
+    const viaAlias = aliasToId.get(normalizeName(name));
     if (viaAlias) return viaAlias;
   }
   return resolveDioceseId(instID, dioceseName);

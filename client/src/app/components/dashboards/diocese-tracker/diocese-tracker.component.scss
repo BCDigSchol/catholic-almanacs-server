@@ -67,3 +67,26 @@ app-year-player {
         font-size: var(--text-sm);
     }
 }
+
+// the diocese's institutions, year by year
+.roster-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+// year labels stay apart on a phone (the ladder scrolls sideways); names with
+// an id and a town get a wider column where there is room
+.roster {
+    --ladder-name: 9.5rem;
+    --ladder-year: 24px;
+
+    @media (min-width: 900px) {
+        --ladder-name: 24rem;
+    }
+}
+
+.roster-more {
+    margin-top: var(--space-3);
+}

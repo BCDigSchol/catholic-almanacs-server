@@ -10,12 +10,14 @@
         <div class="row" role="row" [class.mark]="r.mark">
             <span class="name" role="rowheader" [class.child]="r.depth" [style.padding-left.rem]="(r.depth || 0) * 1.1">
                 @if (r.link) {
-                    <a class="record-link" [class.pers]="r.kind === 'pers'" [class.inst]="r.kind === 'inst'"
-                        [routerLink]="r.link" [queryParams]="linkQuery">{{ r.label }}</a>
+                    <a class="record-link" [class.pers]="r.kind === 'pers'" [class.inst]="r.kind === 'inst'" [class.place]="r.kind === 'place'"
+                        [routerLink]="r.link" [queryParams]="r.query ?? linkQuery">{{ r.label }}</a>
                 } @else {
                     {{ r.label }}
                 }
+                @if (r.code) { <span class="code mono">{{ r.code }}</span> }
                 @if (r.detail) { <span class="detail">{{ r.detail }}</span> }
+                @if (r.note) { <span class="moves">{{ r.note }}</span> }
                 @if (r.before || r.after) {
                     <span class="moves">
                         @if (r.before) {
@@ -30,13 +32,23 @@
                     </span>
                 }
             </span>
-            @for (on of r.cells; track $index) {
-                <span class="cell" role="cell" [class.on]="on" [class.gap]="heads[$index].gapBefore"
+            @for (c of r.cells; track $index) {
+                <span class="cell" role="cell" [class.on]="c === 'on'" [class.faint]="c === 'faint'" [class.none]="c === 'none'" [class.miss]="c === 'miss'"
+                    [class.gap]="heads[$index].gapBefore"
                     [class.sel]="heads[$index].year === selectedYear"
-                    [class.run-start]="on && ($index === 0 || !r.cells[$index - 1] || heads[$index].gapBefore)"
-                    [class.run-end]="on && ($index === r.cells.length - 1 || !r.cells[$index + 1] || heads[$index + 1].gapBefore)"
-                    [attr.aria-label]="on ? heads[$index].year : null"></span>
+                    [class.run-start]="c && ($index === 0 || r.cells[$index - 1] !== c || heads[$index].gapBefore)"
+                    [class.run-end]="c && ($index === r.cells.length - 1 || r.cells[$index + 1] !== c || heads[$index + 1].gapBefore)"
+                    [attr.aria-label]="!c ? null : c === 'on' ? heads[$index].year : heads[$index].year + ': ' + (key?.[c] ?? c)"
+                    [attr.title]="c && c !== 'on' ? heads[$index].year + ': ' + (key?.[c] ?? c) : null"></span>
             }
         </div>
     }
 </div>
+@if (key) {
+    <ul class="legend key" aria-label="Key">
+        <li class="legend-item"><span class="legend-swatch on"></span>{{ key.on }}</li>
+        @if (hasMiss && key.miss) { <li class="legend-item"><span class="legend-swatch miss"></span>{{ key.miss }}</li> }
+        @if (hasFaint && key.faint) { <li class="legend-item"><span class="legend-swatch faint"></span>{{ key.faint }}</li> }
+        @if (hasNone && key.none) { <li class="legend-item"><span class="legend-swatch none"></span>{{ key.none }}</li> }
+    </ul>
+}

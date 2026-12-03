@@ -2,7 +2,7 @@
 // without a name ("not recorded"); rather than show that verbatim, label it by
 // its kind and place, and let the UI style it as a generated label.
 
-const UNNAMED = /^\s*(|not recorded|\(name not recorded\)|[—–-])\s*$/i;
+const UNNAMED = /^\s*(|not recorded|\(name not recorded\)|\[?unnamed institution\]?|[—–-])\s*$/i;
 
 export function isUnnamed(name: string | null | undefined): boolean {
   return UNNAMED.test(name || '');

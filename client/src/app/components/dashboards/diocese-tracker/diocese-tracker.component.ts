@@ -15,7 +15,8 @@ import { VizPanelComponent, VizState } from '../../common/viz-panel/viz-panel.co
 import { YearPlayerComponent } from '../../common/year-player/year-player.component';
 import { UrlState } from '../../../utils/url-state';
 import { citation, downloadTable } from '../../../utils/network-export';
-import { institutionLabel } from '../../../utils/record-labels';
+import { institutionLabel, yearRuns } from '../../../utils/record-labels';
+import { LadderKey, LadderRow, ServiceLadderComponent } from '../../common/service-ladder/service-ladder.component';
 import { yearScale, drawYearAxis } from '../../../utils/year-scale';
 
 interface DioceseCat { key: string; total: number; name?: string; }
@@ -35,11 +36,25 @@ interface CheckRecord {
   lat: number; lng: number; listed: string; listedName: string; territory: string; territoryName: string;
 }
 
-const DEFAULTS = { diocese: '', year: 0, view: 'point', bounds: 'show' };
+/** One institution associated with the selected diocese (GET stats/diocese-institutions). */
+interface RosterInstitution {
+  id: string; name: string; type: string; place: string;
+  /** Years listed under this diocese. */
+  years: number[];
+  /** Years listed under another, by diocese. */
+  other: { id: string; name: string; years: number[] }[];
+  /** Years not listed at all, though listed before and after. */
+  missing: number[];
+}
+
+/** How many ladder rows are drawn before "Show all". */
+const ROSTER_FIRST = 150;
+
+const DEFAULTS = { diocese: '', year: 0, view: 'point', bounds: 'show', rows: 'all', sort: 'first' };
 
 @Component({
   selector: 'app-diocese-tracker-dashboard',
-  imports: [SegmentedComponent, RouterLink, DecimalPipe, MapVisComponent, DashboardShellComponent, ControlBarComponent, VizPanelComponent, YearPlayerComponent],
+  imports: [SegmentedComponent, RouterLink, DecimalPipe, MapVisComponent, DashboardShellComponent, ControlBarComponent, VizPanelComponent, YearPlayerComponent, ServiceLadderComponent],
   templateUrl: './diocese-tracker.component.html',
   styleUrl: './diocese-tracker.component.scss'
 })
@@ -74,6 +89,24 @@ export class DioceseTrackerDashboardComponent implements OnInit, AfterViewInit, 
     { available: true, state: 'loading', placed: 0, agree: 0, pairs: [], records: [], all: false };
   private checkKey = '';
   private checkSub?: Subscription;
+
+  /** The selected diocese's institutions, a ladder row each (GET stats/diocese-institutions). */
+  roster: { state: VizState; years: number[]; institutions: RosterInstitution[]; note: string; unrecorded: string } =
+    { state: 'loading', years: [], institutions: [], note: '', unrecorded: '' };
+  rosterRows: LadderRow[] = [];
+  /** Rows matching the Show switch, before the first-150 cut. */
+  rosterMatching = 0;
+  rosterAll = false;
+  rosterKey: LadderKey = { on: '' };
+  readonly rosterShows = [{ value: 'all', label: 'All' }, { value: 'gaps', label: 'With missing years' }];
+  readonly rosterSorts = [
+    { value: 'first', label: 'By first year listed' },
+    { value: 'name', label: 'By name' },
+    { value: 'place', label: 'By place' },
+    { value: 'gaps', label: 'Most missing years first' },
+  ];
+  private rosterFor = '';
+  private rosterSub?: Subscription;
 
   mapData: any[] = [];
   mapOptions = {
@@ -122,6 +155,7 @@ export class DioceseTrackerDashboardComponent implements OnInit, AfterViewInit, 
     this.subs.forEach(s => s.unsubscribe());
     this.fetchSub?.unsubscribe();
     this.checkSub?.unsubscribe();
+    this.rosterSub?.unsubscribe();
     this.resizeObserver?.disconnect();
   }
 
@@ -132,6 +166,8 @@ export class DioceseTrackerDashboardComponent implements OnInit, AfterViewInit, 
   setYear(year: number): void { this.url.set({ year }); }
   setView(view: string): void { this.url.set({ view }); }
   setBounds(bounds: string): void { this.url.set({ bounds }); }
+  setRows(rows: string): void { this.url.set({ rows }); }
+  setSort(sort: string): void { this.url.set({ sort }); }
   readonly boundsOptions = [{ value: 'show', label: 'Show' }, { value: 'hide', label: 'Hide' }];
   clearAll = (): void => this.url.set({ diocese: '' });
 
@@ -168,6 +204,84 @@ export class DioceseTrackerDashboardComponent implements OnInit, AfterViewInit, 
       this.check.records.map(r => ({ record: r.rec, institution: r.inst, name: r.label, place: r.place, year: r.year,
         latitude: r.lat, longitude: r.lng, listed_under: r.listed, listed_name: r.listedName, in_territory_of: r.territory, territory_name: r.territoryName })),
       `Almanac records listed under one diocese but placed inside another diocese's territory as drawn for ${this.year}${sel ? ` (involving ${this.nameFor(sel)})` : ''}. ${citation()}`);
+  }
+
+  // ---- the diocese's institutions, year by year --------------------------------
+
+  /** Every institution associated with the selected diocese; fetched when the selection changes. */
+  private fetchRoster(sel: string): void {
+    if (sel === this.rosterFor) { this.buildRoster(); return; }
+    this.rosterFor = sel;
+    this.rosterSub?.unsubscribe();
+    this.rosterAll = false;
+    this.rosterRows = [];
+    if (!sel) return;
+    this.roster = { state: 'loading', years: [], institutions: [], note: '', unrecorded: '' };
+    this.rosterSub = this.api.getTypeRequest(`stats/diocese-institutions?diocese=${encodeURIComponent(sel)}`).subscribe({
+      next: (res: any) => {
+        const name = res.diocese?.name || this.nameFor(sel);
+        const t = res.totals ?? {};
+        this.rosterKey = {
+          on: `Listed under ${name}`,
+          miss: 'Not listed, though listed before and after',
+          faint: 'Listed under another diocese',
+        };
+        this.roster = {
+          state: 'ready', years: res.years ?? [], institutions: res.institutions ?? [],
+          note: `${(t.institutions ?? 0).toLocaleString()} institutions · ${(t.withMissing ?? 0).toLocaleString()} with missing years`,
+          unrecorded: yearRuns(res.unrecorded ?? []),
+        };
+        this.buildRoster();
+      },
+      // 404: nothing is associated with this id
+      error: (e: any) => this.roster = { ...this.roster, state: e?.status === 404 ? 'empty' : 'error' },
+    });
+  }
+
+  rosterRetry(): void { this.rosterFor = ''; this.fetchRoster(this.state.diocese); }
+
+  showAllRoster(): void { this.rosterAll = true; this.buildRoster(); }
+
+  private rosterSorted(): RosterInstitution[] {
+    const label = (i: RosterInstitution) => institutionLabel(i.name, i.type);
+    const list = this.roster.institutions.filter(i => this.state.rows !== 'gaps' || i.missing.length);
+    // the server's order is by first year listed under the diocese
+    if (this.state.sort === 'name') return [...list].sort((a, b) => label(a).localeCompare(label(b)) || a.id.localeCompare(b.id));
+    // no town given: after those with one
+    if (this.state.sort === 'place') return [...list].sort((a, b) => +!a.place - +!b.place || a.place.localeCompare(b.place) || label(a).localeCompare(label(b)));
+    if (this.state.sort === 'gaps') return [...list].sort((a, b) => b.missing.length - a.missing.length);
+    return list;
+  }
+
+  /** The ladder rows for the Show and order chosen. */
+  private buildRoster(): void {
+    if (this.roster.state !== 'ready') return;
+    const list = this.rosterSorted();
+    this.rosterMatching = list.length;
+    this.rosterRows = (this.rosterAll ? list : list.slice(0, ROSTER_FIRST)).map(i => ({
+      key: i.id,
+      label: institutionLabel(i.name, i.type),
+      code: i.id,
+      link: ['/institutions', i.id],
+      kind: 'inst' as const,
+      detail: i.place,
+      note: i.other.length ? 'Also under ' + i.other.map(o => `${o.name} (${yearRuns(o.years)})`).join('; ') : '',
+      years: i.years,
+      faint: i.other.flatMap(o => o.years),
+      miss: i.missing,
+    }));
+  }
+
+  downloadRoster(): void {
+    const sel = this.state.diocese;
+    downloadTable(`diocese-institutions-${sel}.csv`,
+      this.rosterSorted().map(i => ({
+        institution: i.id, name: institutionLabel(i.name, i.type), place: i.place,
+        years_listed: yearRuns(i.years),
+        listed_under_another: i.other.map(o => `${o.name} (${yearRuns(o.years)})`).join('; '),
+        years_missing: yearRuns(i.missing),
+      })),
+      `Institutions associated with ${this.nameFor(sel)}: the years each was listed under it, under another diocese, or not listed though listed before and after. ${citation()}`);
   }
 
   nameFor(diocese: string): string {
@@ -243,6 +357,7 @@ export class DioceseTrackerDashboardComponent implements OnInit, AfterViewInit, 
     this.renderGrowth();
     this.focusMap(sel);
     this.fetchCheck(year, sel);
+    this.fetchRoster(sel);
   }
 
   /** Zoom to a newly selected see (all its years, so playing doesn't jump), or back out to the country. */

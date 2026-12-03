@@ -1031,6 +1031,18 @@ exports.getPath = async (req, res) => {
  *   records  those records for the year (only ones touching `diocese` if given)
  * 404 where the territories haven't been built.
  */
+// A diocese's institutions with the years each was listed under it, under
+// another diocese, or missing (utils/diocese-institutions.js): the ladder under
+// Diocese by Diocese, read for gaps in the data.
+exports.getDioceseInstitutions = async (req, res) => {
+    const { dioceseInstitutions } = require('../utils/diocese-institutions');
+    const diocese = String(req.query.diocese || '').trim().toLowerCase();
+    if (!diocese) return res.status(400).json({ message: 'Give a diocese id (?diocese=nyc.ny).' });
+    const result = await dioceseInstitutions(diocese);
+    if (!result) return res.status(404).json({ message: `No institutions are associated with diocese ${diocese}.` });
+    res.json(result);
+};
+
 exports.getDioceseCheck = async (req, res) => {
     const { loadCheck, dioceseName } = require('../utils/diocese-check');
     const year = parseInt(req.query.year, 10) || 0;
@@ -1919,7 +1931,7 @@ exports.getSouthwest = async (req, res) => {
             if (!p) continue;
             let c = clergy.get(l.pers);
             if (!c) clergy.set(l.pers, c = { pers: l.pers, name: p.name, spanish: p.spanish, places: [] });
-            const label = r.name && !/not recorded/i.test(r.name) ? r.name : r.place || r.type;
+            const label = r.name && !/not recorded|unnamed institution/i.test(r.name) ? r.name : r.place || r.type;
             if (label && !c.places.includes(label)) c.places.push(label);
         }
     }

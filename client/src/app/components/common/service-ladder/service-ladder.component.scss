@@ -1,3 +1,13 @@
+:host {
+    display: block;
+    // many years on a narrow screen: the ladder scrolls sideways, not the page
+    overflow-x: auto;
+    // room for the scrollbar under the key
+    padding-bottom: var(--space-2);
+    --faint: color-mix(in srgb, var(--ink-2) 22%, transparent);
+    --hatch: repeating-linear-gradient(-45deg, var(--leader) 0 1px, transparent 1px 4px);
+}
+
 // One grid for the whole table: the name column, then one column per year.
 .ladder {
     display: grid;
@@ -21,6 +31,12 @@
     &.child::before {
         content: '└ ';
         color: var(--ink-3);
+    }
+
+    .code {
+        margin-left: 0.5em;
+        color: var(--ink-3);
+        font-size: var(--text-xs);
     }
 
     .detail {
@@ -70,7 +86,10 @@
     }
 
     // a listed year: a bar through the middle, runs of years joined
-    &.on::after {
+    &.on::after,
+    &.faint::after,
+    &.none::after,
+    &.miss::after {
         content: '';
         position: absolute;
         top: 50%;
@@ -80,6 +99,27 @@
         margin-top: -4px;
         background: var(--ink-2);
     }
+
+    // there, but not listed: the same bar, pale
+    &.faint::after {
+        background: var(--faint);
+    }
+
+    // not in being: hatched, as the coverage grid marks a see that did not exist
+    &.none::after {
+        background: var(--hatch);
+    }
+
+    // expected but not listed: an open rubric bar, so a gap stands out from a blank
+    &.miss::after {
+        box-sizing: border-box;
+        border: solid var(--rubric);
+        border-width: 1.5px 0;
+        background: color-mix(in srgb, var(--rubric) 14%, transparent);
+    }
+
+    &.miss.run-start::after { border-left-width: 1.5px; }
+    &.miss.run-end::after { border-right-width: 1.5px; }
 
     &.run-start::after { left: 3px; }
     &.run-end::after { right: 3px; }
@@ -93,4 +133,23 @@
 // the header's name cell
 .head .name {
     border-bottom: 1px solid var(--rule-strong);
+}
+
+.key {
+    margin-top: var(--space-3);
+    font-size: var(--text-xs);
+
+    .legend-swatch {
+        width: 22px;
+        height: 8px;
+
+        &.on { background: var(--ink-2); }
+        &.faint { background: var(--faint); }
+        &.none { background: var(--hatch); }
+        &.miss {
+            box-sizing: border-box;
+            border: 1.5px solid var(--rubric);
+            background: color-mix(in srgb, var(--rubric) 14%, transparent);
+        }
+    }
 }

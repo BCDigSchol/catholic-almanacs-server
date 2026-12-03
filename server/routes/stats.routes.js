@@ -12,6 +12,7 @@ module.exports = app => {
     router.get('/clergy-flows', wrap(controller.getClergyFlows));
     router.get('/path', wrap(controller.getPath));
     router.get('/diocese-check', wrap(controller.getDioceseCheck));
+    router.get('/diocese-institutions', wrap(controller.getDioceseInstitutions));
     router.get('/languages', wrap(controller.getLanguages));
     // editors only: sign in with DATA_ISSUES_PASSWORD (utils/review-auth.js)
     router.get('/data-issues', require('../utils/review-auth').requireReviewer, wrap(controller.getDataIssues));

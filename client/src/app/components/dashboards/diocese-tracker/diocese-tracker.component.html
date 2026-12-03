@@ -136,11 +136,49 @@
         <div class="chart" #growth></div>
     </app-viz-panel>
 
+    @if (state.diocese) {
+        <app-viz-panel
+            [heading]="'Institutions of ' + nameFor(state.diocese) + ', year by year'"
+            [note]="roster.note"
+            [state]="roster.state"
+            [emptyText]="'No institutions are associated with ' + nameFor(state.diocese) + '.'"
+            (retry)="rosterRetry()">
+            <div panel-actions class="roster-actions">
+                <app-segmented label="Show" [options]="rosterShows" [value]="state.rows" (valueChange)="setRows($event)"></app-segmented>
+                <label class="view-select">
+                    <span class="visually-hidden">Order</span>
+                    <select class="control" [value]="state.sort" (change)="setSort($any($event.target).value)">
+                        @for (o of rosterSorts; track o.value) {
+                            <option [value]="o.value" [selected]="o.value === state.sort">{{ o.label }}</option>
+                        }
+                    </select>
+                </label>
+                <button type="button" class="btn" (click)="downloadRoster()">CSV</button>
+            </div>
+            @if (roster.unrecorded) {
+                <p class="check-summary">Nothing is listed under {{ nameFor(state.diocese) }} in {{ roster.unrecorded }}, though the diocese existed and the data has those years.</p>
+            }
+            @if (rosterRows.length) {
+                <!-- wrapped: the ladder's own [key] input would otherwise match the panel's key slot -->
+                <div class="roster">
+                    <app-service-ladder [rows]="rosterRows" [years]="roster.years" [selectedYear]="year" [key]="rosterKey"
+                        [caption]="'Institutions of ' + nameFor(state.diocese) + ', by year'"></app-service-ladder>
+                    @if (rosterRows.length < rosterMatching) {
+                        <button type="button" class="btn roster-more" (click)="showAllRoster()">Show all {{ rosterMatching | number }}</button>
+                    }
+                </div>
+            } @else if (roster.state === 'ready') {
+                <p class="check-summary">No institution of {{ nameFor(state.diocese) }} has a missing year.</p>
+            }
+        </app-viz-panel>
+    }
+
     <div notes>
         <p>Each point is a place the almanac recorded that year, snapped to a ~0.1° grid and sized by how many institutions it had. Dioceses are matched by their canonical id (the prefix of each institution's id), so a see recorded under different names over the years stays one diocese, shown under its latest name.</p>
         <p>Colours are assigned largest diocese first, so the biggest sees get the most distinct colours; with more dioceses than colours, some smaller sees share one. Counts in the key are for the selected year; dimmed dioceses have nothing recorded that year.</p>
         <p>The dashed lines are the dioceses' territories as they stood on 1 January of the year shown, drawn at Boston College from the almanacs and other sources; where a diocese is picked, its territory is shaded. They are a work in progress: fuller in the east, drawn for some years and carried forward until a diocese's next change, so a few lines may lag a change or be missing in the west.</p>
         <p>"Outside their diocese’s territory" places every record with a location in the territory drawn for its year and compares it with the diocese the almanac listed it under. A disagreement can be a misplaced record, a parish attended across a diocesan line, or a territory still to be corrected; the CSV lists them for checking.</p>
+        <p>"Institutions, year by year" appears once a diocese is picked. It lists every institution associated with it: any listed under it in some year, and any whose id carries its prefix. A solid bar marks the years the almanac listed the institution under this diocese (by the name printed, so a parish appears under the diocese it then belonged to); a pale bar, years it was listed under another. A red open bar marks a year it is missing: not listed anywhere, though listed both before and after, in a year for which a diocese it belonged to on either side of the gap does have records. A missing year may be a real closure and reopening, a record left out, or the same place entered under another id; the CSV lists them for checking.</p>
         <p>Years with no almanac data (the 1862–63 Civil War gap, and years not yet transcribed) are skipped by the player and drawn as a break on the time axis.</p>
     </div>
 </app-dashboard-shell>

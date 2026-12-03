@@ -346,6 +346,7 @@ const getPagination = require("../utils/get-pagination");
 const { orderCondition } = require("../utils/religious-orders");
 const { parseNetworkParams, parseIntParam, computePageRank, truncateToTopNodes, shapeNetwork, networkCache, cacheKey } = require("../utils/network");
 const { loadMoves } = require("../utils/careers");
+const dioceses = require("../utils/dioceses");
 
 /** Edges of the 'moved' tie: [{instID1: from, instID2: to, weight: people}] among `inSet`. */
 async function movedEdges(inSet, startYear, endYear) {
@@ -481,7 +482,7 @@ function loadBrowseIndex() {
 
 // Placeholder names the almanacs printed for unnamed institutions.
 function isUnnamed(name) {
-    return /^\s*(|not recorded|\(name not recorded\)|[—–-])\s*$/i.test(name || '');
+    return /^\s*(|not recorded|\(name not recorded\)|\[?unnamed institution\]?|[—–-])\s*$/i.test(name || '');
 }
 
 exports.findAll = async (req, res) => {
@@ -1295,7 +1296,7 @@ exports.getPersonNetwork = async (req, res) => {
 exports.getTimeline = async (req, res) => {
     const id = req.params.id;
     const rows = await db.sequelize.query(
-        `SELECT ar.year, ar.instID, ar.instName, ar.instType, ar.diocese, ar.cityReg, ar.stateReg,
+        `SELECT ar.year, ar.instID, ar.instName, ar.instType, ar.diocese, ar.diocese_reg, ar.cityReg, ar.stateReg,
                 pia.persID, pia.name, pia.title, pia.suffix, pia.role, pia.isAttending, pia.attendingInstID,
                 att.instName AS attendingInstName, att.instType AS attendingInstType
            FROM almanacRecords ar
@@ -1318,6 +1319,8 @@ exports.getTimeline = async (req, res) => {
                 name: r.instName || '',
                 type: r.instType || '',
                 diocese: r.diocese || '',
+                // the diocese it was listed under that year, by id (name variants merge)
+                dioceseId: dioceses.dioceseIdAsListed(r.instID, r.diocese, r.diocese_reg) || '',
                 city: r.cityReg || '',
                 state: r.stateReg || '',
                 people: [],
@@ -1338,7 +1341,15 @@ exports.getTimeline = async (req, res) => {
             });
         }
     }
-    res.send({ years });
+    // each diocese it was listed under: its name today, and which of the
+    // institution's years that see existed (dioceses-by-year.csv; `known` false
+    // for an id the timeline doesn't have, where existence can't be said)
+    const listedYears = [...new Set(years.map(y => y.year))];
+    const sees = [...new Set(years.map(y => y.dioceseId).filter(Boolean))].map(id => {
+        const d = dioceses.meta(id);
+        return { id, name: d ? d.displayName : '', known: !!d, existed: d ? listedYears.filter(y => d.existsYears.has(y)) : [] };
+    });
+    res.send({ years, dioceses: sees });
 };
 
 // What the record page's map draws around an institution, for one year

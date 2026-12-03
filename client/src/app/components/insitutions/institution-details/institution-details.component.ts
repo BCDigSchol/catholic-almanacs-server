@@ -17,7 +17,7 @@ import { CiteComponent } from '../../common/cite/cite.component';
 import { institutionLabel, isUnnamed, personLabel, placeLabel, yearRuns } from '../../../utils/record-labels';
 import { MapContextPoint, MapLink } from '../../common/map-vis/map-overlays';
 import { MapKeyItem, RECORD_MAP_INKS } from '../../../utils/record-map';
-import { LadderRow, ServiceLadderComponent } from '../../common/service-ladder/service-ladder.component';
+import { LadderKey, LadderRow, ServiceLadderComponent } from '../../common/service-ladder/service-ladder.component';
 import { ScanLinksComponent } from '../../common/scan-links/scan-links.component';
 import { AlmanacScansService } from '../../../services/almanac-scans.service';
 import { AlmanacScans, NO_SCANS, ScanVolume, volumesOf } from '../../../utils/almanac-scans';
@@ -42,9 +42,19 @@ interface TimelineYear {
   name: string;
   type: string;
   diocese: string;
+  /** The diocese listed that year, by its id (name variants merge); '' if unknown. */
+  dioceseId?: string;
   city: string;
   state: string;
   people: TimelinePerson[];
+}
+
+/** A diocese the institution was listed under: its name today and the listed years in which that see existed. */
+interface TimelineSee {
+  id: string;
+  name: string;
+  known: boolean;
+  existed: number[];
 }
 
 /** One row of the People table: a person and every year they were listed here. */
@@ -107,6 +117,7 @@ export class InstitutionDetailsComponent implements OnInit, OnDestroy {
   /** findByID (all years) or findOne (one year) response. */
   record: any = null;
   timeline: TimelineYear[] = [];
+  private sees: TimelineSee[] = [];
   /** County and ceded land by year (GET institution/:id/land), and for the year shown. */
   private landYears: { year: number; county: { id: string; name: string; state: string } | null; metro?: { id: string; name: string } | null; cessions: any[]; mexico?: { how: string; since: number } | null }[] = [];
   land: { year: number; county: { id: string; name: string; state: string } | null; metro: { id: string; name: string } | null; mexico: string;
@@ -177,6 +188,7 @@ export class InstitutionDetailsComponent implements OnInit, OnDestroy {
     this.subs.push(combineLatest([timeline$, year$]).pipe(
       tap(([res, year]) => {
         this.timeline = (res as any)?.years ?? [];
+        this.sees = (res as any)?.dioceses ?? [];
         this.notFound = !res;
         this.year = year;
         this.updateScans();
@@ -308,6 +320,13 @@ export class InstitutionDetailsComponent implements OnInit, OnDestroy {
   related: Related[] = [];
   /** Clergy over time: one row per resident person. */
   ladder: LadderRow[] = [];
+  /** The dioceses it was listed under, a row each; empty when it never changed diocese or printed name. */
+  dioceseLadder: LadderRow[] = [];
+  readonly dioceseKey: LadderKey = {
+    on: 'Listed under this diocese',
+    faint: 'The diocese existed; listed under another',
+    none: 'No such diocese that year',
+  };
   mapData: any[] = [];
   mapOptions = { zoom: 7, center: { lat: 40, lng: -90 }, size: { width: '100%', height: '420px' } };
   /** Circuits (lines), the places around it (dots), the box to frame, the key. */
@@ -362,6 +381,7 @@ export class InstitutionDetailsComponent implements OnInit, OnDestroy {
   private recomputeTimeline(): void {
     this.updateLand();
     this.years = [...new Set(this.timeline.map(t => t.year))];
+    this.buildDioceseLadder();
     this.entries = this.year === null ? this.timeline : this.timeline.filter(t => t.year === this.year);
     // The header describes the selected year, else the latest.
     const current = this.entries[this.entries.length - 1];
@@ -476,6 +496,49 @@ export class InstitutionDetailsComponent implements OnInit, OnDestroy {
     if (hasPoint) {
       this.mapOptions = { ...this.mapOptions, center: { lat: r.latitude, lng: r.longitude } };
     }
+  }
+
+  /**
+   * The dioceses over time: a row per diocese id the institution was listed
+   * under, its years filled in; the other years pale where that see existed
+   * and hatched where it did not. Shown only when there is something to
+   * follow: a second diocese, or one diocese printed under several names.
+   */
+  private buildDioceseLadder(): void {
+    const rows = new Map<string, { id: string; years: Set<number>; names: Map<string, number[]> }>();
+    for (const t of this.timeline) {
+      const printed = (t.diocese || '').trim();
+      // a listing whose diocese has no id gets a row under its printed name
+      const key = t.dioceseId || `name:${printed.toLowerCase()}`;
+      if (!t.dioceseId && !printed) continue;
+      const row = rows.get(key) ?? rows.set(key, { id: t.dioceseId || '', years: new Set(), names: new Map() }).get(key)!;
+      row.years.add(t.year);
+      if (printed) (row.names.get(printed) ?? row.names.set(printed, []).get(printed)!).push(t.year);
+    }
+    const sees = new Map(this.sees.map(d => [d.id, d]));
+    const ladder = [...rows.values()].map(r => {
+      const see = sees.get(r.id);
+      const years = [...r.years].sort((a, b) => a - b);
+      const names = [...r.names].sort((a, b) => Math.min(...a[1]) - Math.min(...b[1]));
+      const label = see?.name || names[names.length - 1]?.[0] || r.id;
+      const existed = new Set(see?.existed ?? []);
+      const others = this.years.filter(y => !r.years.has(y));
+      return {
+        key: r.id || label,
+        label,
+        code: r.id,
+        link: r.id ? ['/dashboards/diocese-tracker'] : null,
+        // the map of that diocese, in the selected year if it was listed under it then
+        query: { diocese: r.id, year: this.year !== null && r.years.has(this.year) ? this.year : years[years.length - 1] },
+        kind: 'place' as const,
+        note: names.length > 1 || (names.length === 1 && names[0][0] !== label)
+          ? 'Printed as ' + names.map(([name, ys]) => `${name} (${yearRuns(ys)})`).join('; ') : '',
+        years,
+        faint: see?.known ? others.filter(y => existed.has(y)) : [],
+        none: see?.known ? others.filter(y => !existed.has(y)) : [],
+      };
+    }).sort((a, b) => a.years[0] - b.years[0]);
+    this.dioceseLadder = ladder.length > 1 || ladder.some(r => r.note) ? ladder : [];
   }
 
   /** The succession ladder: everyone resident here, in order, with the posts before and after. */
