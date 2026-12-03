@@ -36,14 +36,17 @@ interface NameConflict { id: string; name: string; names: { name: string; n: num
 interface Unplaced { inst: string; name: string; type: string; place: string; diocese: string; years: number[]; placedYears: number[];
   fills: { year: number; from: number; lat: number; lng: number }[]; }
 interface Prefix { prefix: string; records: number; listedAs: string[]; examples: { inst: string; name: string; type: string; year: number }[]; }
-interface LongLink { year: number; miles: number; from: LinkEnd; to: LinkEnd; }
+/** A circuit longer than the limit of the attending church's state ('' = its state is not given: the fallback limit). */
+interface LongLink { year: number; years: number[]; miles: number; limit: number; state: string; from: LinkEnd; to: LinkEnd; }
+/** The limits in force, as read from the team's CSV on the server. */
+interface CircuitLimits { states: { state: string; name: string; miles: number }[]; fallback: number; fallbackFrom: string; warnings: string[]; file: string; }
 interface LinkEnd { inst: string; name: string; type: string; place: string; lat: number | null; lng: number | null; }
 interface TerritoryYear { year: number; placed: number; agree: number; }
 interface Unread { inst: string; name: string; type: string; marker: string; word: string; note: string; at: number; years: number[]; }
 interface CountyMismatch { inst: string; name: string; type: string; place: string; years: number[]; recorded: string; county: string; state: string; }
 
 /** places: which unplaced institutions to list, those never placed or those placed in other years */
-const DEFAULTS = { check: 'people', strength: 'strong', show: 'open', places: 'never' };
+const DEFAULTS = { check: 'people', strength: 'strong', show: 'open', places: 'never', state: '' };
 const PAGE = 50;
 
 /**
@@ -101,6 +104,13 @@ export class DataIssuesComponent implements OnInit, OnDestroy {
   }
   prefixes: Prefix[] = [];
   longLinks: LongLink[] = [];
+  /** The long circuits of the state picked (all of them with none picked). */
+  shownLinks: LongLink[] = [];
+  circuitLimits: CircuitLimits | null = null;
+  /** "5 miles: DC, RI": the limits in force, shortest first. */
+  limitGroups: { miles: number; states: string }[] = [];
+  /** States with long circuits, for the filter. */
+  linkStates: { value: string; label: string }[] = [];
   territoryYears: TerritoryYear[] = [];
   countyCheck: { placed: number; agree: number; unrecorded: number } | null = null;
   countyMismatches: CountyMismatch[] = [];
@@ -120,8 +130,9 @@ export class DataIssuesComponent implements OnInit, OnDestroy {
       error: () => this.buildIndex(),
     }));
     this.subs.push(this.url.changes().subscribe(state => {
-      if (state.check !== this.state.check) this.limit = PAGE;
+      if (state.check !== this.state.check || state.state !== this.state.state) this.limit = PAGE;
       this.state = state;
+      this.filterLinks();
       this.chips = this.hasStrength(state.check) && state.strength !== DEFAULTS.strength
         ? [{ label: `Strength: ${this.strengthOptions.find(o => o.value === state.strength)?.label}`, clear: () => this.url.set({ strength: DEFAULTS.strength }) }]
         : [];
@@ -140,6 +151,27 @@ export class DataIssuesComponent implements OnInit, OnDestroy {
   setStrength(strength: string): void { this.url.set({ strength }); }
   setShow(show: string): void { this.url.set({ show }); }
   setPlaces(places: string): void { this.limit = PAGE; this.url.set({ places }); }
+  setState(state: string): void { this.url.set({ state }); }
+
+  /** The long circuits and the limits they were held to, as the server read them from the CSV. */
+  private setLinks(res: { links: LongLink[]; limits?: CircuitLimits }): void {
+    this.longLinks = res.links ?? [];
+    this.circuitLimits = res.limits ?? null;
+    const byMiles = new Map<number, string[]>();
+    for (const s of res.limits?.states ?? []) byMiles.set(s.miles, [...(byMiles.get(s.miles) ?? []), s.state]);
+    this.limitGroups = [...byMiles].sort((a, b) => a[0] - b[0]).map(([miles, states]) => ({ miles, states: states.sort().join(', ') }));
+    const counts = new Map<string, number>();
+    for (const l of this.longLinks) counts.set(l.state, (counts.get(l.state) ?? 0) + 1);
+    const name = (code: string) => res.limits?.states.find(s => s.state === code)?.name ?? code;
+    this.linkStates = [...counts].map(([code, n]) => ({ value: code || 'none', label: `${code ? name(code) : 'State not given'} (${n})` }))
+      .sort((a, b) => +(a.value === 'none') - +(b.value === 'none') || a.label.localeCompare(b.label));
+    this.filterLinks();
+  }
+
+  private filterLinks(): void {
+    const want = this.state.state;
+    this.shownLinks = want ? this.longLinks.filter(l => (l.state || 'none') === want) : this.longLinks;
+  }
   clearAll = (): void => this.url.set({ strength: DEFAULTS.strength, show: DEFAULTS.show });
   more(): void { this.limit += PAGE; }
 
@@ -173,7 +205,7 @@ export class DataIssuesComponent implements OnInit, OnDestroy {
         note: s ? `never placed; ${s.places.partly.toLocaleString()} more are placed in some years only` : '' },
       { id: 'territories', label: 'Outside their diocese’s territory', count: s?.territories ?? null, note: 'records, all years, against the territories drawn' },
       { id: 'counties', label: 'In another county', count: s?.counties ?? null, note: 'the county given is not the county the place lay in that year' },
-      { id: 'circuits', label: 'Circuits too long to ride', count: s?.circuits ?? null, note: 'over 500 miles: an end is misplaced' },
+      { id: 'circuits', label: 'Circuits too long to ride', count: s?.circuits ?? null, note: 'pairs farther apart than the limit for the attending church’s state' },
       { id: 'wording', label: 'Wording the markers miss', count: s?.wording ?? null,
         note: 'notes about a language, who ran a work or whom it served that the patterns did not read' },
       { id: 'links', label: 'Where they are today', count: s?.links?.open ?? null,
@@ -220,7 +252,7 @@ export class DataIssuesComponent implements OnInit, OnDestroy {
           this.fillable = res.fillable;
         }
         if (check === 'prefixes') this.prefixes = res.prefixes;
-        if (check === 'circuits') this.longLinks = res.links;
+        if (check === 'circuits') this.setLinks(res);
         if (check === 'wording') this.unread = (res.notes as Unread[]).map(n => ({ ...n,
           before: (n.at > 60 ? '…' : '') + n.note.slice(Math.max(0, n.at - 60), n.at),
           match: n.note.slice(n.at, n.at + n.word.length),
@@ -252,7 +284,8 @@ export class DataIssuesComponent implements OnInit, OnDestroy {
           place: u.place, diocese: u.diocese, years_without: this.spans(u.years), years_placed: this.spans(u.placedYears),
           copy_from: u.fills.map(f => `${f.year} from ${f.from} (${f.lat}, ${f.lng})`).join('; ') })), note);
       case 'circuits':
-        return downloadTable(name, this.longLinks.map(l => ({ year: l.year, miles: l.miles,
+        return downloadTable(this.state.state ? `data-issues-circuits-${this.state.state}.csv` : name, this.shownLinks.map(l => ({ years: this.spans(l.years), miles: l.miles,
+          limit: l.limit, state: l.state, measured_in: l.year,
           from: l.from.inst, from_name: this.label(l.from.name, l.from.type), from_place: l.from.place, from_lat: l.from.lat, from_lng: l.from.lng,
           to: l.to.inst, to_name: this.label(l.to.name, l.to.type), to_place: l.to.place, to_lat: l.to.lat, to_lng: l.to.lng })), note);
       case 'counties':

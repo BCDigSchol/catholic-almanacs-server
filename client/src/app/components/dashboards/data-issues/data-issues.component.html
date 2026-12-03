@@ -173,14 +173,38 @@
             </app-viz-panel>
         }
         @case ('circuits') {
-            <app-viz-panel heading="Circuits too long to ride" note="A station attended from more than 500 miles away: one end's coordinates are wrong" [state]="vizState" (retry)="retry()">
-                <div panel-actions><button type="button" class="btn" (click)="download()">CSV</button></div>
+            <app-viz-panel heading="Circuits too long to ride" note="A station attended from farther than the limit for the attending church’s state" [state]="vizState" (retry)="retry()">
+                <div panel-actions class="circuit-actions">
+                    <label class="view-select">
+                        <span class="visually-hidden">State of the attending church</span>
+                        <select class="control" [value]="state.state" (change)="setState($any($event.target).value)">
+                            <option value="">All states ({{ longLinks.length | number }})</option>
+                            @for (o of linkStates; track o.value) {
+                                <option [value]="o.value" [selected]="o.value === state.state">{{ o.label }}</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="button" class="btn" (click)="download()">CSV</button>
+                </div>
+                @if (circuitLimits; as lim) {
+                    <p class="check-summary">
+                        How far is too far depends on the state the attending church is in. The limits, in miles:
+                        @for (g of limitGroups; track g.miles) {<span class="limit-group"><strong>{{ g.miles }}</strong>{{ ' ' + g.states + ($last ? '. ' : '; ') }}</span>}
+                        Where the church gives no state, or one not in the list, {{ lim.fallback }}@if (lim.fallbackFrom === 'largest') { (the largest limit)}.
+                        The limits are read from <code>{{ lim.file }}</code>.
+                    </p>
+                    @if (lim.warnings.length) {
+                        <ul class="limit-warnings" aria-label="Rows of the limits file to check">
+                            @for (w of lim.warnings; track w) { <li>{{ w }}</li> }
+                        </ul>
+                    }
+                }
                 <table class="data-table">
-                    <thead><tr><th>Year</th><th>Attended from</th><th>Station</th><th class="num">Miles</th></tr></thead>
+                    <thead><tr><th>Years</th><th>Attended from</th><th>Station</th><th class="num">Miles</th><th class="num">Limit</th></tr></thead>
                     <tbody>
-                        @for (l of longLinks; track l.year + l.from.inst + l.to.inst) {
+                        @for (l of shownLinks.slice(0, limit); track l.from.inst + l.to.inst) {
                             <tr>
-                                <td data-label="Year">{{ l.year }}</td>
+                                <td data-label="Years">{{ spans(l.years) }}</td>
                                 <td data-label="Attended from">
                                     <a class="record-link inst" [routerLink]="['/institutions', l.from.inst]" [queryParams]="{ year: l.year }">{{ label(l.from.name, l.from.type) }}</a>
                                     <span class="where">{{ l.from.place }} · {{ coords(l.from) }}</span>
@@ -190,10 +214,12 @@
                                     <span class="where">{{ l.to.place }} · {{ coords(l.to) }}</span>
                                 </td>
                                 <td data-label="Miles" class="num">{{ l.miles | number }}</td>
+                                <td data-label="Limit" class="num">{{ l.limit }}<span class="where">{{ l.state || 'no state' }}</span></td>
                             </tr>
                         }
                     </tbody>
                 </table>
+                @if (shownLinks.length > limit) { <button type="button" class="btn more" (click)="more()">Show more ({{ shownLinks.length - limit | number }} left)</button> }
             </app-viz-panel>
         }
         @case ('prefixes') {
@@ -229,6 +255,6 @@
         <p>Nothing here changes the data. Decisions on both are kept in your browser and download as one fix list (the ids to merge and which to keep, the coordinates to copy into each unplaced year, the spelling to use and the institutions that need it) for the data pipeline. Added to <span class="mono">server/data/place-decisions.csv</span>, they leave the queue for everyone.</p>
         <p><strong>Wording the markers miss.</strong> The language, Spanish and Mexican, and who-ran-it and whom-it-served markers read every record each time the server starts, so records added later are read the same way. A note that names a language, sisters, brothers or nuns, or girls and boys in words the patterns don't know is listed here, so the wording can be added to <span class="mono">server/utils/languages.js</span> or <span class="mono">server/utils/gender.js</span>. Some are not markers at all ("a Spanish professor"): those can be left.</p>
         <p><strong>Where they are today.</strong> For each institution, the Catholic churches, schools, colleges, hospitals and convents in OpenStreetMap (© OpenStreetMap contributors, ODbL) within about 25 km of its recorded place whose names share its dedication: "St. Mary's Church" and "Saint Mary Catholic Church". Strong suggestions are close, share the whole dedication, and have no rival nearby. A dedication is common, parishes moved, merged and were renamed, and many records are placed at their town rather than their street, so every link is confirmed by a person: choose the place that is the institution today (its website comes with it), give a link you found, or say none of them is. Decisions download as a CSV for <span class="mono">server/data/institution-links.csv</span>; linked institutions show their present-day place and website on their record pages.</p>
-        <p><strong>Other checks.</strong> A person id listed under surnames that are not spellings of one another; institutions with years that have no coordinates (so they are missing from every map); records placed in the territory of a diocese other than the one they were listed under (the territories are themselves a work in progress); the county the almanac gave against the county the place lay in that year (from the Newberry's historical counties); circuit links over 500 miles; and institution ids whose prefix names no diocese in the diocese timeline.</p>
+        <p><strong>Other checks.</strong> A person id listed under surnames that are not spellings of one another; institutions with years that have no coordinates (so they are missing from every map); records placed in the territory of a diocese other than the one they were listed under (the territories are themselves a work in progress); the county the almanac gave against the county the place lay in that year (from the Newberry's historical counties); stations attended from farther than the limit set for the attending church's state (the team's list of limits, 5 miles in Rhode Island to 100 in the West; a pair is listed once, with the years it is too far and its greatest distance; over the limit, either an end is misplaced or the tie is to the wrong church); and institution ids whose prefix names no diocese in the diocese timeline.</p>
     </div>
 </app-dashboard-shell>

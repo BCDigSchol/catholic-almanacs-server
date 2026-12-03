@@ -612,7 +612,11 @@ exports.getCoverage = async (req, res) => {
 //   misplaced  links left out as longer than MAX_CIRCUIT_MILES: one end's
 //           coordinates are wrong (e.g. Viota, WI geocoded to Colombia), not a
 //           real ride; [[year, hub, station, miles]], for cleaning the data
+// Data Issues asks a finer question, which this pass also answers (kept out
+// of the response, for longCircuits()): which links are longer than the limit
+// of the state the attending church is in (utils/circuit-limits.js).
 const MAX_CIRCUIT_MILES = 500;
+let _longCircuits = null;
 const milesBetween = (lat1, lng1, lat2, lng2) => {
     const rad = Math.PI / 180;
     const a = Math.sin((lat2 - lat1) * rad / 2) ** 2
@@ -633,11 +637,13 @@ async function circuitsData() {
     const q = (sql) => db.sequelize.query(sql, { type: db.Sequelize.QueryTypes.SELECT });
     const [table, visits, records] = await Promise.all([
         q(`SELECT me.year, me.instID AS hub, me.latitude AS hlat, me.longitude AS hlng,
+                  me.stateReg AS hsr, me.stateOrig AS hso,
                   st.instID AS st, st.latitude AS slat, st.longitude AS slng
              FROM attendingInstitutions a
              JOIN almanacRecords me ON me.ID = a.attendingInstRecordID
              JOIN almanacRecords st ON st.ID = a.attendedInstRecordID`),
         q(`SELECT ar.year, home.instID AS hub, home.latitude AS hlat, home.longitude AS hlng,
+                  home.stateReg AS hsr, home.stateOrig AS hso,
                   ar.instID AS st, ar.latitude AS slat, ar.longitude AS slng
              FROM personInAlmanacRecords pia
              JOIN almanacRecords ar ON ar.ID = pia.almanacRecordID
@@ -649,11 +655,16 @@ async function circuitsData() {
     const round = v => Math.round(v * 1e4) / 1e4;
     const links = new Map();
     const misplaced = new Map();
+    const { limitFor, stateOf } = require('../utils/circuit-limits');
+    const long = new Map();
     const add = (rows, bit) => {
         for (const r of rows) {
             if (!r.hlat || !r.hlng || !r.slat || !r.slng || r.hub === r.st) continue;
             const k = `${r.year}|${r.hub}|${r.st}`;
             const miles = milesBetween(r.hlat, r.hlng, r.slat, r.slng);
+            // too far for the state the attending church gives for itself
+            const limit = limitFor(stateOf(r.hsr, r.hso));
+            if (miles > limit.miles) long.set(k, { year: Number(r.year), hub: r.hub, st: r.st, miles: Math.round(miles), limit: limit.miles, state: limit.state });
             if (miles > MAX_CIRCUIT_MILES) {
                 misplaced.set(k, [r.year, r.hub, r.st, Math.round(miles)]);
                 continue;
@@ -727,8 +738,15 @@ async function circuitsData() {
         misplaced: [...misplaced.values()],
         note: 'A circuit link is a station recorded as attended from another institution, or a priest listed at a place as visiting from his own. The almanacs of the 1830s printed few such links, and often said only how often a place was attended, not from where; from 1864 they list most stations, so much of the rise reflects fuller reporting.',
     };
+    _longCircuits = [...long.values()];
     networkCache.set(key, result);
     return result;
+}
+
+/** Circuit links longer than their state's limit: [{year, hub, st, miles, limit, state}] (state '' = the fallback limit). */
+async function longCircuits() {
+    await circuitsData();
+    return _longCircuits || [];
 }
 
 // GET /api/stats/railroads?diocese=&fn=&year= — how near the institutions of
@@ -1507,7 +1525,9 @@ exports.getCenterPeriphery = async (req, res) => {
  *                in any year, or placed in some years only (with, per unplaced
  *                year, the nearest placed year at the same town to copy from)
  *   prefixes     institution ids whose diocese prefix is not in the timeline
- *   circuits     circuit links over MAX_CIRCUIT_MILES (a misplaced end)
+ *   circuits     circuit links longer than the limit of the state the attending
+ *                church is in (server/data/circuit-limits.csv, utils/circuit-limits.js),
+ *                one row per pair of institutions with the years flagged
  *   counties     institutions whose recorded county is not the county
  *                their point lies in that year (utils/county-check.js)
  *   wording      notes using words the language, gender or means classifiers
@@ -1638,22 +1658,40 @@ exports.getDataIssues = async (req, res) => {
             return { available: links.available, osmBase: links.osmBase, institutions: links.review };
         },
         circuits: async () => {
-            const { misplaced } = await circuitsData();
-            const ids = [...new Set(misplaced.flatMap(m => [m[1], m[2]]))];
+            const { loadLimits } = require('../utils/circuit-limits');
+            const limits = loadLimits();
+            const long = await longCircuits();
+            const ids = [...new Set(long.flatMap(l => [l.hub, l.st]))];
             const names = new Map();
             if (ids.length) {
                 const rows = await db.sequelize.query(
-                    `SELECT instID, year, instName, instType, cityReg, stateReg, latitude, longitude FROM almanacRecords WHERE instID IN (:ids)`,
+                    `SELECT instID, year, instName, instType, cityReg, cityOrig, stateReg, stateOrig, latitude, longitude FROM almanacRecords WHERE instID IN (:ids)`,
                     { replacements: { ids }, type: db.Sequelize.QueryTypes.SELECT });
                 for (const r of rows) names.set(`${r.instID}|${r.year}`, r);
             }
             const side = (id, year) => {
                 const r = names.get(`${id}|${year}`) || {};
-                return { inst: id, name: r.instName || '', type: r.instType || '', place: [r.cityReg, r.stateReg].filter(Boolean).join(', '),
+                return { inst: id, name: r.instName || '', type: r.instType || '',
+                    place: [r.cityReg || r.cityOrig, r.stateReg || r.stateOrig].filter(Boolean).join(', '),
                     lat: r.latitude ?? null, lng: r.longitude ?? null };
             };
-            return { links: misplaced.map(([year, hub, st, miles]) => ({ year, miles, from: side(hub, year), to: side(st, year) }))
-                .sort((a, b) => b.miles - a.miles) };
+            // one row per pair: the years it is too far, the farthest of them shown
+            const pairs = new Map();
+            for (const l of long) {
+                const k = `${l.hub}|${l.st}`;
+                const p = pairs.get(k);
+                if (!p) pairs.set(k, { ...l, years: [l.year] });
+                else {
+                    p.years.push(l.year);
+                    if (l.miles > p.miles) Object.assign(p, { year: l.year, miles: l.miles, limit: l.limit, state: l.state });
+                }
+            }
+            return {
+                links: [...pairs.values()].map(p => ({ year: p.year, years: p.years.sort((a, b) => a - b), miles: p.miles, limit: p.limit, state: p.state,
+                    from: side(p.hub, p.year), to: side(p.st, p.year) }))
+                    .sort((a, b) => b.miles / b.limit - a.miles / a.limit || b.miles - a.miles),
+                limits: { states: limits.states, fallback: limits.fallback, fallbackFrom: limits.fallbackFrom, warnings: limits.warnings, file: limits.file },
+            };
         },
     };
 

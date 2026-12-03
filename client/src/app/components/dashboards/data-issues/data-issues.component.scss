@@ -95,3 +95,22 @@ app-viz-panel app-segmented {
     color: var(--ink-3);
     font-style: italic;
 }
+
+// circuits: the state filter beside the download, the limits in force, rows of the file to check
+.circuit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.limit-group strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.limit-warnings {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-4);
+    color: var(--rubric);
+    font-size: var(--text-sm);
+}
