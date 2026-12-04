@@ -95,15 +95,17 @@
                 [state]="vizState" (retry)="retry()">
                 <div panel-actions><button type="button" class="btn" (click)="download()">CSV</button></div>
                 <app-segmented label="Show" [showLabel]="true" [options]="placesOptions" [value]="state.places" (valueChange)="setPlaces($event)"></app-segmented>
+                <div class="table-wrap">
                 <table class="data-table">
                     <thead><tr>
-                        <th>Institution</th><th>Place as recorded</th><th>Diocese</th>
+                        <th>ID</th><th>Institution</th><th>Place as recorded</th><th>Diocese</th>
                         <th>{{ state.places === 'partly' ? 'Years without' : 'Years' }}</th>
                         @if (state.places === 'partly') { <th>Placed in</th><th>Copy from</th> }
                     </tr></thead>
                     <tbody>
                         @for (u of shownUnplaced.slice(0, limit); track u.inst) {
                             <tr>
+                                <td data-label="ID" class="mono inst-id">{{ u.inst }}</td>
                                 <td data-label="Institution"><a class="record-link inst" [routerLink]="['/institutions', u.inst]" [queryParams]="{ year: u.years[u.years.length - 1] }">{{ label(u.name, u.type) }}</a></td>
                                 <td data-label="Place as recorded">{{ u.place || '—' }}</td>
                                 <td data-label="Diocese">{{ u.diocese }}</td>
@@ -120,6 +122,7 @@
                         }
                     </tbody>
                 </table>
+                </div>
                 @if (shownUnplaced.length > limit) { <button type="button" class="btn more" (click)="more()">Show more ({{ shownUnplaced.length - limit | number }} left)</button> }
             </app-viz-panel>
         }

@@ -80,6 +80,11 @@
     font-weight: 600;
 }
 
+// an institution id in its own column: kept on one line, so it copies whole
+.inst-id {
+    white-space: nowrap;
+}
+
 // the places check: the switch above the table, and the years to copy coordinates from
 app-viz-panel app-segmented {
     display: block;

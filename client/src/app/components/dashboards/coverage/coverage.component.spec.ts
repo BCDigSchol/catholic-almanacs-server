@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ThemeService } from '../../../services/theme.service';
 import { CoverageComponent } from './coverage.component';
 
 describe('CoverageComponent', () => {
@@ -10,7 +12,7 @@ describe('CoverageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CoverageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), ThemeService]
     }).compileComponents();
 
     fixture = TestBed.createComponent(CoverageComponent);
