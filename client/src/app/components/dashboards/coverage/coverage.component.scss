@@ -168,6 +168,13 @@ button {
     cursor: help;
 }
 
+// ...but a diocese not yet founded in 1862–63 keeps the hatch of "didn't exist yet"
+.cov-cw.none {
+    border-color: transparent;
+    background: var(--cov-hatch);
+    cursor: default;
+}
+
 .cov-ylabel, .cov-cw-head {
     flex: 0 0 var(--cell);
     min-width: 0;

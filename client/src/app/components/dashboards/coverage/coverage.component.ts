@@ -20,7 +20,8 @@ const d3sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const RAMP = COUNT_RAMP;
 
 type CellState = 'data' | 'empty' | 'absent';
-interface CovCell { year: number; n: number; cls: string; title: string; gapBefore: boolean; civilWarBefore: boolean; }
+/** civilWarBefore: the 1862–63 band stands before this cell; civilWarAbsent: the diocese did not exist then (hatched, not pink). */
+interface CovCell { year: number; n: number; cls: string; title: string; gapBefore: boolean; civilWarBefore: boolean; civilWarAbsent: boolean; civilWarTitle: string; }
 interface CovRow { key: string; name: string; title: string; cells: CovCell[]; }
 interface HeaderYear { year: number; gapBefore: boolean; civilWarBefore: boolean; }
 interface RawDiocese {
@@ -170,7 +171,13 @@ export class CoverageComponent implements OnInit, OnDestroy {
             : n ? `${name} · ${year} — ${n} institution${n === 1 ? '' : 's'}${alias}`
             : `${name} · ${year} — no records yet${alias}`;
           const cls = error ? 'err' : state === 'absent' ? 'absent' : state === 'empty' ? 'l0' : `l${this.level(n, maxCell)}`;
-          return { year, n, cls, title, gapBefore: gapAt(i), civilWarBefore: civilWarAt(i) };
+          // The timeline has no 1862–63 columns: a diocese was in being then if the almanac
+          // lists it on either side of the break (1861 or 1864); otherwise the band is
+          // hatched for it like any year before its founding, not pink.
+          const civilWarBefore = civilWarAt(i);
+          const civilWarAbsent = civilWarBefore && !exists.has(years[i - 1]) && !exists.has(year);
+          const civilWarTitle = civilWarAbsent ? `${name} · 1862–63 — did not exist` : this.civilWarNote;
+          return { year, n, cls, title, gapBefore: gapAt(i), civilWarBefore, civilWarAbsent, civilWarTitle };
         })
       };
     });
