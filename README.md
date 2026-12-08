@@ -409,8 +409,9 @@ year**:
   Today's streets fade into the background.
 - **City streets as of 1880**, drawn faintly, in the 40 cities of Brown
   University's Urban Transition project (Boston to San Francisco). This layer
-  is not dated: it is the street plan of 1880 on every dated map, so a map of
-  1840 shows some streets not yet laid out.
+  is not dated: the street plan of 1880 stands in for every year, and shows
+  on maps with no year too, so a map of 1840 shows some streets not yet laid
+  out. A line under any map that draws it says so.
 
 The historical layers come from the self-hosted tiles. Builds configured
 without a tile server (`tilesUrl: null` in `client/src/environments/`, which

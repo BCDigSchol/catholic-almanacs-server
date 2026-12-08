@@ -82,15 +82,17 @@ the sources of what it is showing under its (i) button.
 
 **Used by permission**
 
-- **City streets of 1880.** On a map set to a year, forty cities show their
-  street plan as it stood in 1880. The plan is from the
+- **City streets of 1880.** Zoomed in to a city, the maps of forty cities
+  show the street plan as it stood in 1880, whatever year the map is set to.
+  The plan is from the
   [Urban Transition Historical GIS Project](https://s4.ad.brown.edu/Projects/UTP2/39cities.htm)
   at Brown University, and is drawn here with the project's kind permission.
   It is not openly licensed and may not be copied from this site. John R.
   Logan, Jason Jindrich, Hyoungjin Shin and Weiwei Zhang, "Mapping America in
   1880: The Urban Transition Historical GIS Project," *Historical Methods*
-  44, no. 1 (2011): 49–60. Because the plan is of 1880, a map of an earlier
-  year shows some streets that had not yet been laid out.
+  44, no. 1 (2011): 49–60. Because the plan is of 1880 and stands in for
+  every year, a map of an earlier year shows some streets that had not yet
+  been laid out.
 
 **Historical geography**
 

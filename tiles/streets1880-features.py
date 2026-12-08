@@ -118,7 +118,7 @@ for (city, name, kind), geoms in sorted(by_street.items()):
     props = {"kind": kind}
     if name:
         props["name"] = name
-    tippecanoe = {"minzoom": 13 if kind == "alley" else 11}
+    tippecanoe = {"minzoom": 13 if kind == "alley" else 10}
     for part in parts:
         geometry = mapping(part)
         geometry["coordinates"] = [[round(x, 6), round(y, 6)] for x, y, *_ in geometry["coordinates"]]

@@ -127,3 +127,13 @@
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.25);
 }
+
+// under the map, once it has drawn any of the 1880 street grids
+.map-vis__note {
+  margin: var(--space-1) 0;
+  padding: 0 var(--space-2);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}

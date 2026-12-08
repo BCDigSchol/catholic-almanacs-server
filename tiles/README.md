@@ -11,7 +11,7 @@ Two containers share one volume of tiles:
   `transport.pmtiles` (railroads, canals and steamboat rivers by year, zoom 3–12),
   `dioceses.pmtiles` (diocese territories by year, zoom 0–10),
   `ohm.pmtiles` (OpenHistoricalMap streets and railways by date, zoom 10–15),
-  `streets1880.pmtiles` (city street plans of 1880 from Brown University, zoom 11–15; built only where someone has supplied Brown's file),
+  `streets1880.pmtiles` (city street plans of 1880 from Brown University, zoom 10–15; built only where someone has supplied Brown's file),
   `trails.pmtiles` (the historic trails and roads with their years in use, zoom 2–12),
   `postoffices.pmtiles` (the post offices with the years each was open, zoom 3–12),
   `terrain.pmtiles` (elevation over the lower 48, terrarium-encoded PNG, zoom 0–10,
@@ -233,17 +233,20 @@ modern plan shows: the map does not guess.
 
 ## City streets of 1880
 
-On a map given a year, 40 cities also show their street plan as it stood in
-1880, drawn faintly (alleys thinner, from zoom 13), with street names from
-zoom 14. OpenHistoricalMap's streets of the year lie over it in ink where
-they exist. The plan is **not dated**: it is the city of 1880 on maps of
-1833–1870, so a map of 1840 shows streets that were not yet laid out. The
-map's credits say "Streets as of 1880"; it is context for finding a church's
-block, not evidence of what stood there in the almanac's year.
+On every map, with a year or without, 40 cities show their street plan as it
+stood in 1880, drawn faintly (alleys thinner, from zoom 13), with street
+names from zoom 14. On a dated map OpenHistoricalMap's streets of the year
+lie over it in ink where they exist. The plan is **not dated**: it is the
+city of 1880 standing in for every year, the project's choice, so a map of
+1840 shows streets that were not yet laid out. A map that has drawn any of
+it says so underneath ("City streets are drawn as they stood in 1880,
+whatever year the map shows": `streetsOf1880` in map-vis), and the credits
+say "Streets as of 1880". It is context for finding a church's block, not
+evidence of what stood there in the almanac's year.
 
 | Layer | Contents | From zoom |
 |---|---|---|
-| `roads` | `name` (as the file gives it, e.g. "Hyde Park Ave"), `kind`: street / alley | 11 / 13 |
+| `roads` | `name` (as the file gives it, e.g. "Hyde Park Ave"), `kind`: street / alley | 10 / 13 |
 
 ### Provenance
 

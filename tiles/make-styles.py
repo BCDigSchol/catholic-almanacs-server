@@ -209,12 +209,14 @@ def layers(c):
                                       13, ["match", ["get", "kind"], "major", 1.6, "secondary", 1.2, "motorway", 1.2, 0.8],
                                       15, ["match", ["get", "kind"], "major", 3, "secondary", 2.5, "motorway", 2, 2])}},
         # ── the city streets of 1880 (streets1880.pmtiles, Brown's grids), on
-        # every map set to a year: not dated, so no date filter, and fainter
-        # than OpenHistoricalMap's streets of the year, which lie over them
-        {"id": "streets1880-roads", "metadata": SHOW, "type": "line", "source": "streets1880", "source-layer": "roads",
-         "layout": {"visibility": "none", "line-cap": "round", "line-join": "round"},
+        # every map, with a year or without (the project's choice: the grid of
+        # 1880 stands in for every year, and map-vis says so under the map).
+        # No dated rule and no date filter; fainter than OpenHistoricalMap's
+        # streets of the year, which lie over them on a dated map.
+        {"id": "streets1880-roads", "type": "line", "source": "streets1880", "source-layer": "roads",
+         "layout": {"line-cap": "round", "line-join": "round"},
          "paint": {"line-color": c["old_road"], "line-opacity": 0.5,
-                   "line-width": zoom(11, 0.3, 13, ["match", ["get", "kind"], "alley", 0.4, 0.7],
+                   "line-width": zoom(10, 0.25, 13, ["match", ["get", "kind"], "alley", 0.4, 0.7],
                                       15, ["match", ["get", "kind"], "alley", 0.8, 1.5])}},
         # ── the streets and railways of one date (ohm.pmtiles), in ink over
         # today's, which fade; coverage is what OpenHistoricalMap has
@@ -376,9 +378,9 @@ def layers(c):
          "layout": {"symbol-placement": "line", "text-field": ["get", "name"], "text-font": REGULAR,
                     "text-size": zoom(14, 10, 15, 12), "symbol-spacing": 300},
          "paint": {"text-color": c["ink3"], "text-halo-color": halo, "text-halo-width": 1.5}},
-        {"id": "streets1880-road-labels", "metadata": SHOW, "type": "symbol", "source": "streets1880",
+        {"id": "streets1880-road-labels", "type": "symbol", "source": "streets1880",
          "source-layer": "roads", "minzoom": 14,
-         "layout": {"visibility": "none", "symbol-placement": "line", "text-field": ["get", "name"],
+         "layout": {"symbol-placement": "line", "text-field": ["get", "name"],
                     "text-font": REGULAR, "text-size": zoom(14, 10, 15, 12), "symbol-spacing": 300},
          "paint": {"text-color": c["ink3"], "text-halo-color": halo, "text-halo-width": 1.5}},
         {"id": "ohm-road-labels", "metadata": SHOW, "type": "symbol", "source": "ohm", "source-layer": "roads",

@@ -332,6 +332,22 @@ export class MapVisComponent {
     this.terrainExaggeration = exaggeration;
   }
 
+  /**
+   * True once this map has drawn any of the city streets of 1880
+   * (streets1880.pmtiles, Brown University's grids): the template then says,
+   * under the map, that the streets are 1880's whatever year is shown. It
+   * stays on once seen, so the line doesn't come and go as the reader zooms.
+   */
+  streetsOf1880 = false;
+  private noteOldStreets = (): void => {
+    if (this.streetsOf1880 || !this.map?.getLayer?.('streets1880-roads')) return;
+    if (this.map.getZoom() < 10) return;
+    if (!this.map.queryRenderedFeatures({ layers: ['streets1880-roads'] }).length) return;
+    this.streetsOf1880 = true;
+    this.map.off('idle', this.noteOldStreets);
+    this.cdr.detectChanges();
+  };
+
   private applyYear(): void {
     const layers: any[] = this.map?.getStyle?.()?.layers ?? [];
     const dated = this.year != null;
@@ -480,6 +496,7 @@ export class MapVisComponent {
     // tilting the map raises the land: the relief's elevation as 3D terrain
     this.map.on('pitch', () => this.applyTerrain());
     this.map.on('zoomend', () => this.applyTerrain());
+    this.map.on('idle', this.noteOldStreets);
     this.bindUnderlayEvents();
     this.bindCessionEvents();
     this.bindDioceseEvents();

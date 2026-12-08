@@ -460,14 +460,10 @@
     },
     {
       "id": "streets1880-roads",
-      "metadata": {
-        "almanac:dated": "show"
-      },
       "type": "line",
       "source": "streets1880",
       "source-layer": "roads",
       "layout": {
-        "visibility": "none",
         "line-cap": "round",
         "line-join": "round"
       },
@@ -482,8 +478,8 @@
           [
             "zoom"
           ],
-          11,
-          0.3,
+          10,
+          0.25,
           13,
           [
             "match",
@@ -1940,15 +1936,11 @@
     },
     {
       "id": "streets1880-road-labels",
-      "metadata": {
-        "almanac:dated": "show"
-      },
       "type": "symbol",
       "source": "streets1880",
       "source-layer": "roads",
       "minzoom": 14,
       "layout": {
-        "visibility": "none",
         "symbol-placement": "line",
         "text-field": [
           "get",

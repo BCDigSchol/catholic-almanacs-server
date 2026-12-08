@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Builds the city streets of 1880 (one PMTiles file, zooms 11–15): the street
+# Builds the city streets of 1880 (one PMTiles file, zooms 10–15): the street
 # grids of the Urban Transition Historical GIS Project at Brown University
-# ("Mapping America in 1880", 39 cities), drawn faintly on every map set to a
-# year, under OpenHistoricalMap's dated streets where it has them. The grids
-# are the streets of 1880, later than any almanac in the database: a map of
-# 1840 shows streets not yet laid out, which the map's credits say.
+# ("Mapping America in 1880", 39 cities), drawn faintly on every map, with a
+# year or without, under OpenHistoricalMap's dated streets where it has them.
+# The grids are the streets of 1880, later than any almanac in the database,
+# standing in for every year: a map of 1840 shows streets not yet laid out,
+# which a line under the map and its credits say.
 #
 # THE SOURCE FILES ARE NOT DOWNLOADED HERE AND MUST NEVER BE COMMITTED, and
 # neither may the tiles built from them (the repository is public). Brown's
@@ -111,15 +112,15 @@ fi
 python3 "$HERE/streets1880-features.py" "$D/files.tsv" < "$D/lines.geojsonl" > "$D/features.geojsonl"
 rm "$D/lines.geojsonl" "$D/files.tsv"
 
-echo "[streets1880] $(wc -l < "$D/features.geojsonl") street lines → $OUT (z11–15)"
+echo "[streets1880] $(wc -l < "$D/features.geojsonl") street lines → $OUT (z10–15)"
 mkdir -p "$(dirname "$OUT")"
 tippecanoe \
   --force --output="$OUT.tmp.pmtiles" \
   --name="Catholic Almanacs city streets of 1880" \
-  --description="Street grids of 1880, Urban Transition Historical GIS Project, Brown University (Logan, Jindrich, Shin and Zhang 2011); used with permission; zoom 11-15" \
+  --description="Street grids of 1880, Urban Transition Historical GIS Project, Brown University (Logan, Jindrich, Shin and Zhang 2011); used with permission; zoom 10-15" \
   --attribution="Urban Transition Historical GIS Project, Brown University" \
   --layer=roads \
-  --minimum-zoom=11 --maximum-zoom=15 \
+  --minimum-zoom=10 --maximum-zoom=15 \
   --read-parallel \
   --drop-densest-as-needed \
   --quiet \
