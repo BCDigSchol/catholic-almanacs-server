@@ -57,6 +57,11 @@
       "tileSize": 256,
       "attribution": "Terrain: United States 3DEP, SRTM and GMTED2010 data courtesy of the <a href=\"https://www.usgs.gov/3d-elevation-program\" target=\"_blank\" rel=\"noopener\">U.S. Geological Survey</a>; tiles by <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Mapzen</a>"
     },
+    "streets1880": {
+      "type": "vector",
+      "url": "${TILES_PUBLIC_URL}/streets1880",
+      "attribution": "Streets as of 1880: <a href=\"https://s4.ad.brown.edu/Projects/UTP2/39cities.htm\" target=\"_blank\" rel=\"noopener\">Urban Transition Historical GIS Project</a>, Brown University (Logan, Jindrich, Shin and Zhang 2011), with permission"
+    },
     "ohm": {
       "type": "vector",
       "url": "${TILES_PUBLIC_URL}/ohm",
@@ -449,6 +454,57 @@
             "motorway",
             2,
             2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "streets1880-roads",
+      "metadata": {
+        "almanac:dated": "show"
+      },
+      "type": "line",
+      "source": "streets1880",
+      "source-layer": "roads",
+      "layout": {
+        "visibility": "none",
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#b5ae9f",
+        "line-opacity": 0.5,
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.3,
+          13,
+          [
+            "match",
+            [
+              "get",
+              "kind"
+            ],
+            "alley",
+            0.4,
+            0.7
+          ],
+          15,
+          [
+            "match",
+            [
+              "get",
+              "kind"
+            ],
+            "alley",
+            0.8,
+            1.5
           ]
         ]
       }
@@ -1853,6 +1909,46 @@
       "source-layer": "roads",
       "minzoom": 14,
       "layout": {
+        "symbol-placement": "line",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Old Standard TT Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          14,
+          10,
+          15,
+          12
+        ],
+        "symbol-spacing": 300
+      },
+      "paint": {
+        "text-color": "#a39c8d",
+        "text-halo-color": "#14130f",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "streets1880-road-labels",
+      "metadata": {
+        "almanac:dated": "show"
+      },
+      "type": "symbol",
+      "source": "streets1880",
+      "source-layer": "roads",
+      "minzoom": 14,
+      "layout": {
+        "visibility": "none",
         "symbol-placement": "line",
         "text-field": [
           "get",

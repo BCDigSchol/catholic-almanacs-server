@@ -74,6 +74,85 @@ shows how the borders of US dioceses shifted across the century, from a dozen
 sees in 1833 to eighty-nine by 1895; the same territories are drawn here on
 [Diocese by Diocese](/dashboards/diocese-tracker).
 
+## Data from other sources
+
+The records come from the almanacs. The maps and some of the dashboards also
+draw on data other people have made, listed here with thanks. Each map names
+the sources of what it is showing under its (i) button.
+
+**Used by permission**
+
+- **City streets of 1880.** On a map set to a year, forty cities show their
+  street plan as it stood in 1880. The plan is from the
+  [Urban Transition Historical GIS Project](https://s4.ad.brown.edu/Projects/UTP2/39cities.htm)
+  at Brown University, and is drawn here with the project's kind permission.
+  It is not openly licensed and may not be copied from this site. John R.
+  Logan, Jason Jindrich, Hyoungjin Shin and Weiwei Zhang, "Mapping America in
+  1880: The Urban Transition Historical GIS Project," *Historical Methods*
+  44, no. 1 (2011): 49–60. Because the plan is of 1880, a map of an earlier
+  year shows some streets that had not yet been laid out.
+
+**Historical geography**
+
+- **States, territories and counties by year.** Peter Siczewicz, *U.S.
+  Historical States and Territories*, digital comp. Emily Kelley, and *U.S.
+  Historical Counties*, both in the
+  [Atlas of Historical County Boundaries](https://publications.newberry.org/ahcb/),
+  ed. John H. Long (Chicago: The Newberry Library, 2011), Dr. William M.
+  Scholl Center for American History and Culture
+  ([CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/)).
+- **Railroads, canals and steamboat rivers by year.** Jeremy Atack,
+  *Historical Geographic Information Systems (GIS) database of U.S.
+  Railroads, 1826–1911* (2016, revised 2023), *Historical GIS database of
+  Nineteenth Century U.S. Canals* (2017) and *Historical GIS database of
+  Steamboat-Navigated Rivers* (2015), Vanderbilt University
+  ([downloads](https://my.vanderbilt.edu/jeremyatack/data-downloads/)).
+- **Streets by year.**
+  [OpenHistoricalMap](https://www.openhistoricalmap.org/copyright) and its
+  contributors (CC0), where volunteers have mapped a city's past.
+- **Historic trails and roads.** The National Park Service's
+  [National Trails office](https://www.nps.gov/orgs/1453/gis-data.htm): the
+  alignments of the national historic trails and the Butterfield Overland
+  Mail route (public domain), with the years each was in use from the
+  Service's trail histories.
+- **Post offices by year.** Cameron Blevins and Richard W. Helbock, *US Post
+  Offices* (Harvard Dataverse, 2021),
+  [doi:10.7910/DVN/NUKCNA](https://doi.org/10.7910/DVN/NUKCNA) (CC0).
+- **Indian land cessions.** *Tribal Lands Ceded to the United States*, U.S.
+  Forest Service, Office of Tribal Relations
+  ([data.gov](https://catalog.data.gov/dataset/tribal-lands-ceded-to-the-united-states-feature-layer),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), digitised from
+  Charles C. Royce, *Indian Land Cessions in the United States* (Bureau of
+  American Ethnology, 1899). It is shown for information only: it is not a
+  source of title or legal boundaries.
+
+**The base map**
+
+- **Land, water, towns and today's streets.**
+  [Natural Earth](https://www.naturalearthdata.com/) (public domain);
+  [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  (ODbL), which is also where the present-day places that institutions are
+  linked to come from; and [GeoNames](https://www.geonames.org/)
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- **Terrain.** United States 3DEP, SRTM and GMTED2010 elevation data courtesy
+  of the [U.S. Geological Survey](https://www.usgs.gov/3d-elevation-program)
+  (public domain), as Mapzen's
+  [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
+
+**Figures**
+
+- **City populations**, for the metro areas. Campbell Gibson, *Population of
+  the 100 Largest Cities and Other Urban Places in the United States: 1790 to
+  1990*, Population Division Working Paper 27 (U.S. Census Bureau, 1998;
+  public domain).
+- **Spanish surnames**, for The Southwest. *Frequently Occurring Surnames
+  from the 2010 Census*, U.S. Census Bureau (public domain).
+
+**Scanned volumes.** The links from records and from
+[the list of volumes](/volumes) lead to scans held by the Villanova Digital
+Library, HathiTrust, the Internet Archive and Google Books; the scans stay on
+their sites.
+
 ## Citing and contacting
 
 Every record and page has a *Cite* button with a permanent link. Questions,

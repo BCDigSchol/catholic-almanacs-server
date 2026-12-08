@@ -109,6 +109,10 @@ services:
     volumes:
       - tiles-data:/data
       - tiles-work:/work
+      # Brown's 1880 street file, put there by hand and never committed (see
+      # tiles/README.md, "City streets of 1880"); read by `tiles-build
+      # streets1880`. STREETS1880_DIR points it at a folder outside the checkout.
+      - ${STREETS1880_DIR:-./tiles/streets1880}:/src/streets1880:ro
     networks:
       - server-network
 

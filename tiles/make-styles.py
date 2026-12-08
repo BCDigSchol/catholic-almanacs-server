@@ -131,6 +131,14 @@ TRAILS_ATTRIBUTION = (
     'National Park Service, National Trails office</a>'
 )
 
+# Brown's 1880 street grids, used with their written permission (8 Dec 2026);
+# the credit and the citation are conditions of it (README.md, "City streets of 1880")
+STREETS_1880_ATTRIBUTION = (
+    'Streets as of 1880: <a href="https://s4.ad.brown.edu/Projects/UTP2/39cities.htm" target="_blank" rel="noopener">'
+    'Urban Transition Historical GIS Project</a>, Brown University'
+    ' (Logan, Jindrich, Shin and Zhang 2011), with permission'
+)
+
 OHM_ATTRIBUTION = (
     'Streets by year: <a href="https://www.openhistoricalmap.org/copyright" target="_blank" rel="noopener">'
     '© OpenHistoricalMap contributors</a> (CC0)'
@@ -200,6 +208,14 @@ def layers(c):
                    "line-width": zoom(10, ["match", ["get", "kind"], "major", 0.8, "secondary", 0.5, "motorway", 0.5, 0.3],
                                       13, ["match", ["get", "kind"], "major", 1.6, "secondary", 1.2, "motorway", 1.2, 0.8],
                                       15, ["match", ["get", "kind"], "major", 3, "secondary", 2.5, "motorway", 2, 2])}},
+        # ── the city streets of 1880 (streets1880.pmtiles, Brown's grids), on
+        # every map set to a year: not dated, so no date filter, and fainter
+        # than OpenHistoricalMap's streets of the year, which lie over them
+        {"id": "streets1880-roads", "metadata": SHOW, "type": "line", "source": "streets1880", "source-layer": "roads",
+         "layout": {"visibility": "none", "line-cap": "round", "line-join": "round"},
+         "paint": {"line-color": c["old_road"], "line-opacity": 0.5,
+                   "line-width": zoom(11, 0.3, 13, ["match", ["get", "kind"], "alley", 0.4, 0.7],
+                                      15, ["match", ["get", "kind"], "alley", 0.8, 1.5])}},
         # ── the streets and railways of one date (ohm.pmtiles), in ink over
         # today's, which fade; coverage is what OpenHistoricalMap has
         {"id": "ohm-rail", "metadata": SHOW, "type": "line", "source": "ohm", "source-layer": "rail",
@@ -360,6 +376,11 @@ def layers(c):
          "layout": {"symbol-placement": "line", "text-field": ["get", "name"], "text-font": REGULAR,
                     "text-size": zoom(14, 10, 15, 12), "symbol-spacing": 300},
          "paint": {"text-color": c["ink3"], "text-halo-color": halo, "text-halo-width": 1.5}},
+        {"id": "streets1880-road-labels", "metadata": SHOW, "type": "symbol", "source": "streets1880",
+         "source-layer": "roads", "minzoom": 14,
+         "layout": {"visibility": "none", "symbol-placement": "line", "text-field": ["get", "name"],
+                    "text-font": REGULAR, "text-size": zoom(14, 10, 15, 12), "symbol-spacing": 300},
+         "paint": {"text-color": c["ink3"], "text-halo-color": halo, "text-halo-width": 1.5}},
         {"id": "ohm-road-labels", "metadata": SHOW, "type": "symbol", "source": "ohm", "source-layer": "roads",
          "minzoom": 14, "filter": NO_DATE,
          "layout": {"visibility": "none", "symbol-placement": "line", "text-field": ["get", "name"],
@@ -450,6 +471,9 @@ def style(name, c):
             # built by `tiles-build terrain`: elevation, which the hillshade layer shades
             "terrain": {"type": "raster-dem", "url": "${TILES_PUBLIC_URL}/terrain", "encoding": "terrarium",
                         "tileSize": 256, "attribution": TERRAIN_ATTRIBUTION},
+            # built by `tiles-build streets1880`, where someone has supplied Brown's files
+            "streets1880": {"type": "vector", "url": "${TILES_PUBLIC_URL}/streets1880",
+                            "attribution": STREETS_1880_ATTRIBUTION},
             # built by `tiles-build ohm`
             "ohm": {"type": "vector", "url": "${TILES_PUBLIC_URL}/ohm", "attribution": OHM_ATTRIBUTION},
         },

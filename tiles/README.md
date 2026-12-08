@@ -11,6 +11,7 @@ Two containers share one volume of tiles:
   `transport.pmtiles` (railroads, canals and steamboat rivers by year, zoom 3–12),
   `dioceses.pmtiles` (diocese territories by year, zoom 0–10),
   `ohm.pmtiles` (OpenHistoricalMap streets and railways by date, zoom 10–15),
+  `streets1880.pmtiles` (city street plans of 1880 from Brown University, zoom 11–15; built only where someone has supplied Brown's file),
   `trails.pmtiles` (the historic trails and roads with their years in use, zoom 2–12),
   `postoffices.pmtiles` (the post offices with the years each was open, zoom 3–12),
   `terrain.pmtiles` (elevation over the lower 48, terrarium-encoded PNG, zoom 0–10,
@@ -55,6 +56,7 @@ docker compose run --rm tiles-build          # build them all
 docker compose run --rm tiles-build base     # base map only: a few minutes
 docker compose run --rm tiles-build history  # boundaries by year only: a minute
 docker compose run --rm tiles-build ohm      # streets by year only: a few minutes (fetches the newest planet)
+docker compose run --rm tiles-build streets1880  # city streets of 1880: a minute (reads Brown's zip from STREETS1880_DIR, downloads nothing)
 docker compose run --rm tiles-build transport  # railroads, canals, steamboat rivers by year: a few minutes (county railroad density too, after counties)
 docker compose run --rm tiles-build dioceses   # diocese territories by year: a minute (places records if the DB is up)
 docker compose run --rm tiles-build counties   # county lines by year: a minute and a half (places records if the DB is up)
@@ -75,7 +77,7 @@ Until the first build has run, the server waits and logs a reminder.
 | URL | What |
 |---|---|
 | `/style/almanac-light`, `/style/almanac-dark` | the map styles the client loads (one per site theme) |
-| `/base/{z}/{x}/{y}`, `/history/…`, `/counties/…`, `/cessions/…`, `/transport/…`, `/dioceses/…`, `/ohm/…`, `/detail/…` | vector tiles; each name alone is its TileJSON |
+| `/base/{z}/{x}/{y}`, `/history/…`, `/counties/…`, `/cessions/…`, `/transport/…`, `/dioceses/…`, `/ohm/…`, `/streets1880/…`, `/detail/…` | vector tiles; each name alone is its TileJSON |
 | `/font/Old Standard TT Regular/0-255` | label glyphs (`Regular`, `Italic`, `Bold`) |
 | `/catalog`, `/health` | what the server has; liveness |
 
@@ -228,6 +230,89 @@ modern plan shows: the map does not guess.
   [CC0](https://www.openhistoricalmap.org/copyright), apart from the few
   features carrying their own `license=*` tag; OHM asks for credit as a
   courtesy, which the maps give in their (i) line whenever these layers show.
+
+## City streets of 1880
+
+On a map given a year, 40 cities also show their street plan as it stood in
+1880, drawn faintly (alleys thinner, from zoom 13), with street names from
+zoom 14. OpenHistoricalMap's streets of the year lie over it in ink where
+they exist. The plan is **not dated**: it is the city of 1880 on maps of
+1833–1870, so a map of 1840 shows streets that were not yet laid out. The
+map's credits say "Streets as of 1880"; it is context for finding a church's
+block, not evidence of what stood there in the almanac's year.
+
+| Layer | Contents | From zoom |
+|---|---|---|
+| `roads` | `name` (as the file gives it, e.g. "Hyde Park Ave"), `kind`: street / alley | 11 / 13 |
+
+### Provenance
+
+- **Dataset:** the 1880 street segments of the
+  [Urban Transition Historical GIS Project](https://s4.ad.brown.edu/Projects/UTP2/39cities.htm),
+  Brown University: present-day Census TIGER street files edited by hand
+  against ward maps, Sanborn maps and city directories to the streets of 1880.
+- **File:** `street1880.zip` ("Street segments" on the 1880 downloads page;
+  26 MB, dated November 2017): one shapefile, `street1880.shp`, of 163,005
+  segments in Web Mercator, each with `Street` (the whole name in capitals),
+  `Type` (ST, AVE, ALY…), `city`, segment ids and about 150 census measures of
+  the people living on it. The cities, as the file names them: Albany,
+  Allegheny, Atlanta, Baltimore, Boston, Brooklyn, Buffalo, Charleston,
+  Chicago, Cincinnati, Cleveland, Columbus, Denver, Detroit, Hartford,
+  Indianapolis, Jersey City, Kansas City, Louisville, Memphis, Milwaukee,
+  Minneapolis, Mobile, NYC (Bronx), NYC (Manhattan), Nashville, New Haven,
+  New Orleans, Newark, Oakland, Omaha, Philadelphia, Pittsburgh, Providence,
+  Richmond, Rochester, San Francisco, St. Louis, St. Paul, Washington.
+- **Cite:** John R. Logan, Jason Jindrich, Hyoungjin Shin and Weiwei Zhang,
+  "Mapping America in 1880: The Urban Transition Historical GIS Project",
+  *Historical Methods* 44(1): 49–60 (2011).
+- **Terms:** not openly licensed. Brown's download pages require agreement
+  that "Data must not be redistributed without authorization". The project
+  asked for, and on 8 December 2026 received, Brown's written permission to
+  serve the street grid as map tiles (the email is with the project's
+  developers), having promised: non-commercial scholarly use only; credit on
+  the site with a link back, and the citation above; and not to pass on the
+  underlying data or offer it for download.
+- **Changes made here:** only `Street`, `Type` and `city` are read. The lines
+  are brought to longitude and latitude; each street's block-by-block
+  segments in a city are joined into lines (163,005 segments → about 29,000
+  lines); names in capitals are put in mixed case ("E 14TH ST NW" → "E 14th
+  St NW"); `Type` becomes street or alley. The census measures, the segment
+  ids and the city never reach the tiles (5.6 MB).
+
+### Keeping the data out of the repository
+
+This repository is public, so **neither Brown's file nor anything built from
+it is ever committed**, and neither goes into a Docker image:
+
+- The zip lives wherever the person who downloaded it keeps it, outside the
+  checkout. `STREETS1880_DIR` (in the shell or in `.env`) names that folder;
+  `docker-compose.yml` mounts it read-only into the build at
+  `/src/streets1880`. Unset, the folder is `tiles/streets1880/`, which
+  `.gitignore` and `tiles/.dockerignore` both exclude.
+- The build reads the zip in place (GDAL's `/vsizip`), so nothing is
+  unpacked; Brown's other downloads (buildings, districts, the census
+  microdata) can sit in the same folder and are not opened. Its two working
+  files go in the `tiles-work` volume and are deleted when it finishes.
+- The result, `streets1880.pmtiles`, is written to the `tiles-data` volume
+  like every other tile set, and reaches a server with the rest of that
+  volume (the repository README, "Deploying the map tiles to a server"). The
+  server never needs the zip.
+- `.gitignore` also lists `streets1880.pmtiles` by name, in case a copy is
+  ever left in the checkout.
+
+### Building
+
+```sh
+STREETS1880_DIR=~/Downloads/brown-utp tiles/rebuild.sh streets1880
+```
+
+A minute. The log lists each city, its segments and the field its street
+names came from. With no shapefile of lines in the folder the build says so
+and leaves any existing `streets1880.pmtiles` alone, so a full
+`tiles/rebuild.sh` on a machine without the zip is harmless. A file laid out
+differently (another year's grid, say) is read too: names from the usual
+TIGER fields, the city from the file's name; add an unfamiliar name field to
+`WHOLE` in `streets1880-features.py` and `WANTED` in `build-streets1880.sh`.
 
 ## Railroads, canals and steamboat rivers by year
 
@@ -432,13 +517,15 @@ is only published as a variable font.
 ```
 tiles/
   Dockerfile        builder target (tippecanoe + gdal + the script) and server target (Martin + fonts + styles)
-  build.sh          the build job's entry point: base | detail | history | ohm | transport | dioceses | counties | cessions | all
+  build.sh          the build job's entry point: base | detail | history | ohm | streets1880 | transport | dioceses | counties | cessions | all
   build-tiles.sh    Natural Earth / OSM / GeoNames → clip (ogr2ogr) → jq → tippecanoe → base.pmtiles
   build-detail.sh   recorded places → area → Geofabrik states → osmium → jq → tippecanoe → detail.pmtiles
   build-history.sh  Newberry AHCB states and territories → ogr2ogr → history-features.py → tippecanoe → history.pmtiles
   history-features.py  dated outlines + label points (and the neighbours' names), Hawaii dropped
   build-ohm.sh      newest OpenHistoricalMap planet → osmium (US, streets, rail) → ohm-features.py → tippecanoe → ohm.pmtiles
   ohm-features.py   OHM dates → from/to days; road and rail kinds; undated ways dropped
+  build-streets1880.sh  Brown's street1880.zip (supplied by hand via STREETS1880_DIR, never committed) → ogr2ogr → streets1880-features.py → tippecanoe → streets1880.pmtiles
+  streets1880-features.py  joins each street's segments; keeps only its name and street/alley
   build-transport.sh  Atack railroads, canals, steamboat rivers → ogr2ogr (dates as from/to) → tippecanoe → transport.pmtiles
   transport-distances.py  each record's miles to the railroads and waterways of its year → transport-distances.json
   build-counties.sh  Newberry AHCB counties → unzip-lenient.py → ogr2ogr (1830–75) → counties-features.py → tippecanoe → counties.pmtiles

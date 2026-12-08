@@ -407,6 +407,10 @@ year**:
   Diocese). These are a work in progress, fuller in the east.
 - **Streets** that existed that year, where OpenHistoricalMap has mapped them.
   Today's streets fade into the background.
+- **City streets as of 1880**, drawn faintly, in the 40 cities of Brown
+  University's Urban Transition project (Boston to San Francisco). This layer
+  is not dated: it is the street plan of 1880 on every dated map, so a map of
+  1840 shows some streets not yet laid out.
 
 The historical layers come from the self-hosted tiles. Builds configured
 without a tile server (`tilesUrl: null` in `client/src/environments/`, which
@@ -551,6 +555,24 @@ Any single part can be rebuilt by name too (`tiles/rebuild.sh frontier`, or
 several: `tiles/rebuild.sh counties transport`); `tiles/build.sh` lists them.
 Map styles are generated: edit `tiles/make-styles.py`, not the JSON.
 
+One layer is not downloaded by the build: the **city streets of 1880**, which
+come from Brown University's Urban Transition project and may be used here by
+their written permission but not passed on. Someone on the project downloads
+`street1880.zip` ("Street segments") from
+[Brown's 1880 downloads page](https://s4.ad.brown.edu/Projects/UTP2/39cities.htm),
+agreeing to its terms, and keeps it outside this repository. Then, once:
+
+```bash
+STREETS1880_DIR=~/Downloads/brown-utp tiles/rebuild.sh streets1880
+```
+
+`STREETS1880_DIR` is the folder holding the zip (it can also be set in `.env`;
+without it the build looks in `tiles/streets1880/`, which git ignores). The
+zip is read in place and nothing is unpacked into the repository. Without the
+file the build skips this layer and the maps simply don't have it. **Never
+commit the zip or `streets1880.pmtiles`: this repository is public.**
+[`tiles/README.md`](tiles/README.md#city-streets-of-1880) has the terms.
+
 Run the client against the local API:
 
 ```bash
@@ -620,6 +642,15 @@ build's memory.
 podman-compose up -d --build tiles nodejs-prod
 ```
 
+**The city streets of 1880** need nothing extra on the server. Once built on
+the workstation (see "Running locally"), `streets1880.pmtiles` is one more
+file in the volume and travels with the rest in steps 2 and 4. Brown's zip
+itself stays on the workstation: the server never needs it, and neither it
+nor the `.pmtiles` file belongs in git. A workstation without the zip builds
+everything else and leaves that one file out; if the server already has
+`streets1880.pmtiles`, drop `--delete` from the `rsync` in step 4 (or copy the
+file into `~/almanacs-tiles/` first) so it isn't removed.
+
 **Updating:** after new data, rebuild on the workstation (`tiles/rebuild.sh
 data` after a reseed, or `tiles/rebuild.sh` for everything), then repeat steps
 2, 4 and 5. `rsync` sends only the files that changed: after a `data` rebuild
@@ -682,6 +713,14 @@ that's a few megabytes of JSON, so it takes seconds.
   surnames that 75% or more of their bearers reported as Hispanic.
 - **Historical streets:**
   [OpenHistoricalMap](https://www.openhistoricalmap.org/copyright) (CC0).
+- **City streets of 1880:** the street grids of the
+  [Urban Transition Historical GIS Project](https://s4.ad.brown.edu/Projects/UTP2/39cities.htm),
+  Brown University, drawn on the maps **with the project's permission** (John
+  R. Logan, Jason Jindrich, Hyoungjin Shin and Weiwei Zhang, "Mapping America
+  in 1880: The Urban Transition Historical GIS Project", *Historical Methods*
+  44(1): 49–60, 2011). Not openly licensed and not part of this repository or
+  its licence: the data may not be redistributed, so anyone reusing this code
+  must get the file, and permission, from Brown.
 - **Railroads, canals and steamboat rivers:** Jeremy Atack's historical
   transportation GIS databases, Vanderbilt University
   ([downloads](https://my.vanderbilt.edu/jeremyatack/data-downloads/)).

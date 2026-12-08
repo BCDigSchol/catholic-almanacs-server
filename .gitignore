@@ -66,3 +66,9 @@ tmp/
 /e2e/*.map
 # === Local settings and secrets (docker-compose reads .env) ===
 .env
+
+# === Data we may use but not hand on ===
+# Brown's 1880 street grids and anything built from them (tiles/README.md,
+# "City streets of 1880"): this repository is public
+tiles/streets1880/
+streets1880.pmtiles
